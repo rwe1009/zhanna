@@ -44,7 +44,7 @@ function loop(slot, key, name, file, vol) {
   if (old) fade(old, 0, () => old.pause());
   audio[slot] = null;
   if (!name) return;
-  const a = new Audio(file); a.loop = true; a.volume = 0;
+  const a = new Audio(asset(file)); a.loop = true; a.volume = 0;
   a.play().catch(() => {});
   audio[slot] = a; fade(a, Math.min(1, vol));
 }
@@ -52,7 +52,7 @@ const music = n => loop('music', 'name', n, `assets/music/${n}.mp3`, musicLevel(
 const ambLevel = n => settings.sfx * (AMB[n] ?? .4) * (speaking ? .35 : 1);   // фон тоже уступает голосу
 const ambient = n => loop('amb', 'ambName', n, `assets/sounds/${n}.mp3`, ambLevel(n));
 function sfx(n, vol = 1) {
-  const a = new Audio(`assets/sounds/${n}.mp3`); a.volume = Math.min(1, settings.sfx * vol);
+  const a = new Audio(asset(`assets/sounds/${n}.mp3`)); a.volume = Math.min(1, settings.sfx * vol);
   live.add(a); a.onended = () => live.delete(a);
   a.play().catch(() => live.delete(a));
 }
@@ -104,6 +104,7 @@ function say(n) {
   hush();
   if (!settings.voice || !n.t) return;
   duck(true);
+  if (!HAS_RECORDS) return speakLine(n);
   playRecord(String(idx + 1).padStart(3, '0') + (n.variant ? 'abc'[n.variant] : ''), () => speakLine(n));
 }
 function speakLine(n) {
@@ -755,7 +756,7 @@ function anomaly() {
   anomalyTimer = setTimeout(() => {
     noise(false); el.classList.add('show');
     if (audio.music) audio.music.pause();
-    adAudio = new Audio('assets/music/ad.mp3'); adAudio.loop = true; adAudio.volume = Math.min(1, settings.sfx * .7); adAudio.play().catch(() => {});
+    adAudio = new Audio(asset('assets/music/ad.mp3')); adAudio.loop = true; adAudio.volume = Math.min(1, settings.sfx * .7); adAudio.play().catch(() => {});
     if (settings.voice && Voice.supported) Voice.speak('Связь только через QuiniTOP! Месяц или год?', 'artemy', null, { volume:settings.voiceVol, rate:settings.voiceRate, chosen:settings.voices.artemy });
     let s = 15;
     const count = () => left.textContent = `Реклама закончится через ${s} с`;
@@ -911,7 +912,7 @@ document.addEventListener('keydown', e => {
   if (num && STORY[idx].choice) $('#choices .opts')?.children[num[1] - 1]?.click();
 });
 $('#qte button').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); tapQte(); });
-$('#splash').onclick = e => { e.stopPropagation(); $('#splash').classList.add('hidden'); menuSound(); scheduleAnomaly(); };
+$('#splash').onclick = e => { e.stopPropagation(); if (!ready) return; $('#splash').classList.add('hidden'); menuSound(); scheduleAnomaly(); };
 
 function resize() {
   const k = Math.min(innerWidth / 1920, innerHeight / 1080);
@@ -935,7 +936,7 @@ let frame = 0;
     ctx.fillStyle = `rgba(${c},${.16 + .22 * Math.sin(t / 900 + d.p) ** 2})`;
     ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 7); ctx.fill();
   }
-  if (!calmMotion.matches && ++frame % 4 === 0) {
+  if (false) {   // зерно отключено
     const px = noiseImage.data;
     for (let i = 0; i < px.length; i += 4) { px[i] = px[i + 1] = px[i + 2] = Math.random() * 255; px[i + 3] = 255; }
     grain.putImageData(noiseImage, 0, 0);
@@ -943,11 +944,6 @@ let frame = 0;
   requestAnimationFrame(tick);
 })(0);
 
-// Предзагрузка картинок, чтобы склейки были без мигания
-new Set([...STORY.flatMap(n => [n.bg, n.intro?.img]), 'scream_guard', 'scream_face', 'vpn_poster', 'title', 'cg_desk'].filter(x => x && x !== 'black'))
-  .forEach(n => new Image().src = `assets/backgrounds/${n}.jpg`);
-new Set(STORY.flatMap(n => [...(n.show || []).map(x => x[0]), n.intro?.sprite].filter(Boolean)))
-  .forEach(id => new Image().src = `assets/characters/${id.replace(':', '_')}.png`);
 $('#desk').querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); take(b.dataset.item); });
 $('#stage').addEventListener('pointermove', moveBeam);
 $('#stage').addEventListener('pointerdown', moveBeam);

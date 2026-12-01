@@ -327,3 +327,7 @@ select{font:inherit;font-size:24px;padding:8px 12px;min-width:0;width:100%;backg
 #splash .load i{display:block;width:0;height:100%;background:#ffc861;transition:width .2s}
 #splash:not(.ready){cursor:progress}
 #splash.ready .load{visibility:hidden}
+
+#qte button strong{display:block;font:900 84px/1 Bitter,serif}
+#qte button{font-size:24px}
+#game.locked #next{visibility:hidden}

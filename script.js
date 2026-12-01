@@ -24,7 +24,8 @@ const modalOpen = () => !$('#modal').classList.contains('hidden');
 const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 // ═══════ Звук ═══════
-const musicLevel = () => settings.music * (speaking ? .35 : 1);        // музыка приглушается под голос
+let duckTo = .35;                                                     // под Лизой фон тише обычного
+const musicLevel = () => settings.music * (speaking ? duckTo : 1);        // музыка приглушается под голос
 const AMB = { birds:.28, moan:.55, heart:.8, wind:.45 };
 const audio = { music:null, amb:null, name:null, ambName:null };
 const live = new Set();
@@ -49,7 +50,7 @@ function loop(slot, key, name, file, vol) {
   audio[slot] = a; fade(a, Math.min(1, vol));
 }
 const music = n => loop('music', 'name', n, `assets/music/${n}.mp3`, musicLevel());
-const ambLevel = n => settings.sfx * (AMB[n] ?? .4) * (speaking ? .35 : 1);   // фон тоже уступает голосу
+const ambLevel = n => settings.sfx * (AMB[n] ?? .4) * (speaking ? duckTo : 1);   // фон тоже уступает голосу
 const ambient = n => loop('amb', 'ambName', n, `assets/sounds/${n}.mp3`, ambLevel(n));
 function sfx(n, vol = 1) {
   const a = new Audio(asset(`assets/sounds/${n}.mp3`)); a.volume = Math.min(1, settings.sfx * vol);
@@ -103,6 +104,7 @@ function voiceDone() {
 function say(n) {
   hush();
   if (!settings.voice || !n.t) return;
+  duckTo = n.w === 'liza' ? .12 : .35;
   duck(true);
   if (!HAS_RECORDS) return speakLine(n);
   playRecord(String(idx + 1).padStart(3, '0') + (n.variant ? 'abc'[n.variant] : ''), () => speakLine(n));
@@ -500,7 +502,7 @@ function render(i, { silent = false, restore = null } = {}) {
 // Всё, что звучит и движется в момент самой реплики
 function play(n, silent = false) {
   effect(n);
-  if (n.sfx && n.fx !== 'got:mop') sfx(n.sfx);
+  if (n.sfx && n.fx !== 'got:mop') sfx(n.sfx, n.sfx === 'hum' ? .35 : 1);
   if (n.note) remember(n.note);
   if (n.hold) {
     const tick = () => { if (modalOpen() || document.hidden) holdTimer = setTimeout(tick, 400); else advance(); };
@@ -614,7 +616,11 @@ function startQte(q) {
   const state = qte = { ...q, hits:0, left:q.time * 1000, last:performance.now(), wait:900 };
   const el = $('#qte'), ring = el.querySelector('.ring');
   el.querySelector('b').textContent = q.text;
-  const count = () => el.querySelector('small').textContent = q.need > 1 ? `Жми быстро! ${state.hits} / ${q.need}` : 'Нажми пробел или кнопку';
+  const count = () => {
+    const button = el.querySelector('button'), left = q.need - state.hits;
+    button.innerHTML = q.need > 1 ? `<strong>${left}</strong>ещё нажать` : 'ПРОБЕЛ';
+    el.querySelector('small').textContent = q.need > 1 ? `Жми пробел: ${state.hits} из ${q.need}` : 'Нажми пробел один раз';
+  };
   state.count = count; count();
   ring.style.strokeDashoffset = 0;
   const step = now => {
@@ -633,6 +639,15 @@ function startQte(q) {
   };
   requestAnimationFrame(step);
 }
+// После быстрых действий лишние нажатия какое-то время не листают сцены
+let lockUntil = 0, lockTimer = 0;
+const locked = () => performance.now() < lockUntil;
+function lock(ms) {
+  lockUntil = Math.max(lockUntil, performance.now() + ms);
+  $('#game').classList.add('locked');
+  clearTimeout(lockTimer);
+  lockTimer = setTimeout(() => $('#game').classList.remove('locked'), lockUntil - performance.now());
+}
 function tapQte() {
   if (!qte || qte.wait > 0 || modalOpen()) return;
   qte.hits++; qte.count(); sfx('click');
@@ -642,6 +657,7 @@ function tapQte() {
 function endQte(ok) {
   const q = qte;
   stopQte();
+  lock(3000);
   flags[q.flag] = ok;
   sfx(ok ? 'win' : 'fail');
   toast(ok ? q.ok : q.fail);
@@ -895,7 +911,10 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (b) { e.stopPropagation(); b.blur(); sfx('click'); ACTIONS[b.dataset.act](); return; }
   if (e.target.closest('#anomaly')) { stopAnomaly(); scheduleAnomaly(); return; }
-  if (e.target.closest('#game') && !e.target.closest('button, #bar')) advance();
+  if (e.target.closest('#game') && !e.target.closest('button, #bar')) {
+    if (locked()) return lock(900);          // пока игрок продолжает тапать, пауза не кончается
+    advance();
+  }
 });
 document.addEventListener('keydown', e => {
   if (!$('#splash').classList.contains('hidden')) return $('#splash').click();
@@ -903,6 +922,7 @@ document.addEventListener('keydown', e => {
   if (e.code === 'Escape') return modalOpen() ? closeModal() : playing && showSettings();
   if (e.code === 'KeyF' && !e.metaKey && !e.ctrlKey) return fullscreen();
   if (modalOpen() || !playing || e.repeat) return;
+  if (locked() && !qte && /^(Space|Enter|NumpadEnter|Digit[1-5]|Numpad[1-5])$/.test(e.code)) { e.preventDefault(); return lock(900); }
   if (e.code === 'Space' || e.code === 'Enter') {
     if (qte) { e.preventDefault(); return tapQte(); }
     if (!e.target.closest('button')) { e.preventDefault(); advance(); }

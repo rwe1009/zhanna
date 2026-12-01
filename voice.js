@@ -13,7 +13,7 @@ const Voice = (() => {
     student:{ name:'Студент', sex:'m', pitch:1.15, rate:1.08, slot:4, sample:'Не открывается!' },
     guard:{ name:'Охранник', sex:'m', pitch:.35, rate:.72, slot:2, sample:'Есть чё похавать?' },
     zhanna:{ name:'Жанна', sex:'f', pitch:1.16, rate:1.18, slot:0, sample:'Элитную! Баварскую! Колбасу!' },
-    liza:{ name:'Лиза', sex:'f', pitch:1.28, rate:.98, slot:1, sample:'Жанна… Б в другой стороне.' },
+    liza:{ name:'Лиза', sex:'f', pitch:1.16, rate:.98, slot:1, sample:'Жанна… Б в другой стороне.' },
     teacher:{ name:'Преподаватель', sex:'f', pitch:.8, rate:.96, slot:2, sample:'Перерыв.' }
   };
   const TONES = {
@@ -102,7 +102,7 @@ const Voice = (() => {
       if (voice) u.voice = voice;
       u.pitch = Math.max(.1, Math.min(2, c.pitch * t.pitch * shift));
       u.rate = Math.max(.5, Math.min(1.8, c.rate * t.rate * opt.rate));
-      u.volume = Math.max(0, Math.min(1, opt.volume * t.vol));
+      u.volume = Math.max(0, Math.min(1, opt.volume * (role === 'liza' ? 1 : t.vol)));   // Лизу не приглушаем даже шёпотом
       if (k === parts.length - 1) { u.onend = end; u.onerror = end; }
       live.push(u);            // держим ссылку, иначе событие onend может потеряться
       synth.speak(u);

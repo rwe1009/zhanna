@@ -627,6 +627,7 @@ function startQte(q) {
     if (qte !== state) return;
     const dt = !modalOpen() && !document.hidden ? Math.min(100, now - state.last) : 0;
     state.last = now;
+    if (window.dev?.autoQte && state.wait <= 0) return endQte(true);
     if (state.wait > 0) {
       state.wait -= dt;
       if (state.wait <= 0) { el.classList.add('on'); sfx('riser', .5); }
@@ -657,7 +658,7 @@ function tapQte() {
 function endQte(ok) {
   const q = qte;
   stopQte();
-  lock(3000);
+  if (!window.dev?.autoQte) lock(3000);
   flags[q.flag] = ok;
   sfx(ok ? 'win' : 'fail');
   toast(ok ? q.ok : q.fail);
@@ -905,7 +906,7 @@ function toast(t) {
 const ACTIONS = {
   start:newGame, continue:() => { const d = latest(); d && loadSave(d); },
   history:showHistory, auto:toggleAuto, save:() => showSlots('save'), load:() => showSlots('load'),
-  settings:showSettings, full:fullscreen, close:closeModal, menu:toMenu
+  settings:showSettings, changelog:() => showChangelog(), full:fullscreen, close:closeModal, menu:toMenu
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
@@ -917,6 +918,7 @@ document.addEventListener('click', e => {
   }
 });
 document.addEventListener('keydown', e => {
+  if (e.target.matches?.('input[type=search]') && e.code !== 'Escape') return;   // печатаем в поиске
   if (!$('#splash').classList.contains('hidden')) return $('#splash').click();
   if (!$('#anomaly').classList.contains('hidden')) { stopAnomaly(); scheduleAnomaly(); return; }
   if (e.code === 'Escape') return modalOpen() ? closeModal() : playing && showSettings();

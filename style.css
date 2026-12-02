@@ -331,3 +331,20 @@ select{font:inherit;font-size:24px;padding:8px 12px;min-width:0;width:100%;backg
 #qte button strong{display:block;font:900 84px/1 Bitter,serif}
 #qte button{font-size:24px}
 #game.locked #next{visibility:hidden}
+
+/* Разработчик */
+#devTap{display:inline-block;padding:10px 6px;margin:-10px -6px;cursor:default;touch-action:manipulation}
+#devTag{position:absolute;left:30px;bottom:20px;z-index:3;font:700 24px UI,sans-serif;color:#7dff7a;text-shadow:0 2px 6px #000;pointer-events:none}
+#modalBody input[type=search]{font:inherit;padding:12px 16px;border-radius:8px;border:1px solid #fff4;background:#0b0a0d;color:inherit}
+#modalBody .devBack{align-self:flex-start;color:#ffc861}
+.devList{display:flex;flex-direction:column;gap:4px}
+.devList h4{margin-top:22px}
+.devLine{display:block;text-align:left;font:400 26px/1.45 Bitter,serif;padding:8px 12px;border-radius:6px}
+.devLine:hover{background:rgba(255,200,97,.16)}
+.devLine b{display:block;font:700 19px UI,sans-serif;color:#b7b0bd}
+.devList [hidden]{display:none}
+
+/* Версия и список изменений */
+#verButton{position:absolute;z-index:2;right:40px;bottom:32px;padding:12px 24px;border-radius:30px;background:rgba(8,8,10,.72);border:1px solid rgba(255,220,160,.35);font:700 24px UI,sans-serif;color:#ffc861}
+#verButton:hover{background:#ffc861;color:#1a1208}
+.changes{padding-left:30px;font:400 26px/1.6 Bitter,serif}

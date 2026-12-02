@@ -7,7 +7,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -55,7 +55,9 @@
       <button data-act="settings">Настройки</button>
       <button data-act="full">Весь экран</button>
       <button data-act="menu">Меню</button>
+      <button type="button" id="devButton" hidden>DEV</button>
     </nav>
+    <div id="devTag"></div>
     <div id="bag"></div>
     <div id="notes"></div>
     <div id="notify"></div>
@@ -65,7 +67,7 @@
   <section id="menu" class="screen">
     <div class="art"></div>
     <div class="menuBox">
-      <p class="kicker">Интерактивная история · Глава 1</p>
+      <p class="kicker">Интерактивная история · <span id="devTap">Глава 1</span></p>
       <h1>Жанна<em>Последняя колбаса</em></h1>
       <button data-act="start">Начать игру</button>
       <button data-act="continue" id="btnContinue">Продолжить</button>
@@ -73,6 +75,7 @@
       <button data-act="settings">Настройки</button>
       <button data-act="full">Весь экран</button>
     </div>
+    <button type="button" id="verButton" data-act="changelog"></button>
   </section>
 
   <section id="end" class="screen hidden">
@@ -99,9 +102,11 @@
   <div id="toast"></div>
   <div id="splash"><img src="favicon.svg" alt=""><span>Загрузка… 0%</span><div class="load"><i></i></div><small></small></div>
 </main>
-<script src="loader.js"></script>
-<script src="story.js"></script>
-<script src="voice.js"></script>
-<script src="script.js"></script>
+<script src="loader.js?v=5"></script>
+<script src="story.js?v=5"></script>
+<script src="voice.js?v=5"></script>
+<script src="script.js?v=5"></script>
+<script src="dev.js?v=5"></script>
+<script src="changelog.js?v=5"></script>
 </body>
 </html>

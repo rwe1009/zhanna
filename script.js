@@ -1,6 +1,6 @@
 'use strict';
 const $ = s => document.querySelector(s);
-const KEY = 'zhanna-novel-v3';
+const KEY = window.BETA ? 'zhanna-beta-v1' : 'zhanna-novel-v3';
 const POS = { left:{1:500,2:500,3:370}, center:{1:960,2:960,3:960}, right:{1:1420,2:1420,3:1550} };
 const ITEMS = { light:'Фонарик', paper:'Листок', drive:'Флешка', mop:'Швабра' };
 
@@ -932,7 +932,7 @@ document.addEventListener('click', e => {
   }
 });
 document.addEventListener('keydown', e => {
-  if (e.target.matches?.('input[type=search]') && e.code !== 'Escape') return;   // печатаем в поиске
+  if (e.target.matches?.('input[type=search],input[type=text],textarea') && e.code !== 'Escape') return;   // печатаем в поиске
   if (!$('#splash').classList.contains('hidden')) return $('#splash').click();
   if (!$('#anomaly').classList.contains('hidden')) { stopAnomaly(); scheduleAnomaly(); return; }
   if (e.code === 'Escape') return modalOpen() ? closeModal() : playing && showSettings();

@@ -428,3 +428,10 @@ html.phone #modalBody input[type=search]{font-size:38px;padding:18px 22px}
 #fill{position:absolute;inset:-40px;background:#050406 url(assets/backgrounds/title.jpg) center/cover;filter:blur(34px) brightness(.5) saturate(1.1)}
 #game,.screen{left:var(--ox,0px);right:auto;width:1920px}
 #game,.screen{overflow:hidden}
+
+/* Правки тестера (закрытая страница) */
+#modalBody textarea,#modalBody input[type=text]{font:inherit;font-size:28px;padding:14px 18px;border-radius:8px;border:1px solid #fff4;background:#0b0a0d;color:inherit;resize:vertical;-webkit-user-select:text;user-select:text}
+.noteRow{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:start;padding:12px 0;border-top:1px solid #fff2}
+.noteRow>button{border:1px solid #fff4;border-radius:8px;padding:10px 20px;font-size:24px}
+html.phone #modalBody textarea,html.phone #modalBody input[type=text]{font-size:38px;padding:20px 24px}
+html.phone .noteRow>button{font-size:34px;padding:16px 28px}

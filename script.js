@@ -9,7 +9,7 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(KEY + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); return true; } catch { return false; } }
 };
-const settings = Object.assign({ music:.55, sfx:.85, speed:45, voice:true, voiceVol:1, voiceRate:1, voices:{}, lamps:true, scares:true, timed:true }, store.get('settings', {}));
+const settings = Object.assign({ music:.55, sfx:.85, speed:45, voice:true, voiceVol:1, voiceRate:1, voices:{}, lamps:true, scares:true, timed:true, swear:false, ui:'auto' }, store.get('settings', {}));
 const saveSettings = () => store.set('settings', settings);
 
 let idx = 0, playing = false, typing = null, full = '', auto = false, speaking = false, warned = false;
@@ -106,7 +106,7 @@ function say(n) {
   if (!settings.voice || !n.t) return;
   duckTo = n.w === 'liza' ? .12 : .35;
   duck(true);
-  if (!HAS_RECORDS) return speakLine(n);
+  if (!HAS_RECORDS || n.censored) return speakLine(n);
   playRecord(String(idx + 1).padStart(3, '0') + (n.variant ? 'abc'[n.variant] : ''), () => speakLine(n));
 }
 function speakLine(n) {
@@ -457,6 +457,8 @@ function render(i, { silent = false, restore = null } = {}) {
     const [, t, spoken] = n.variants[flags[key]];
     n = { ...n, t, say:spoken, variant:flags[key] };
   }
+  // цензура: пока мат выключен, берём смягчённую реплику
+  if (n.clean && !settings.swear) n = { ...n, t:n.clean, say:n.cleanSay, censored:true };
   if (n.hush) hardStop();
   if (n.pick) flags.gone_now = false;
   if (n.setFlag && !flags[n.setFlag]) flags[n.setFlag] = true;
@@ -618,8 +620,8 @@ function startQte(q) {
   el.querySelector('b').textContent = q.text;
   const count = () => {
     const button = el.querySelector('button'), left = q.need - state.hits;
-    button.innerHTML = q.need > 1 ? `<strong>${left}</strong>ещё нажать` : 'ПРОБЕЛ';
-    el.querySelector('small').textContent = q.need > 1 ? `Жми пробел: ${state.hits} из ${q.need}` : 'Нажми пробел один раз';
+    button.innerHTML = q.need > 1 ? `<strong>${left}</strong>ещё нажать` : (isPhone() ? 'ЖМИ' : 'ПРОБЕЛ');
+    el.querySelector('small').textContent = q.need > 1 ? `${isPhone() ? 'Жми на кнопку' : 'Жми пробел'}: ${state.hits} из ${q.need}` : (isPhone() ? 'Нажми на кнопку один раз' : 'Нажми пробел один раз');
   };
   state.count = count; count();
   ring.style.strokeDashoffset = 0;
@@ -826,7 +828,7 @@ function showSlots(mode) {
     const label = document.createElement('span');
     if (d && STORY[d.i]) {
       if (d.st.bg !== 'black') el.style.backgroundImage = `url(assets/backgrounds/${d.st.bg}.jpg)`;
-      const n = STORY[d.i], line = n.t || n.choice || n.pick || n.spot || n.beam || '…';
+      const n = STORY[d.i], line = (!settings.swear && n.clean) || n.t || n.choice || n.pick || n.spot || n.beam || '…';
       label.textContent = `${name} · ${new Date(d.time).toLocaleString('ru-RU')} — ${line.slice(0, 60)}`;
     } else label.textContent = `${name} · пусто`;
     el.append(label);
@@ -865,9 +867,16 @@ function showSettings() {
   slider(b, 'music', 'Музыка', 0, 1, .01, volumes);
   slider(b, 'sfx', 'Звуки', 0, 1, .01, volumes);
   slider(b, 'speed', 'Скорость текста', 0, 100, 1);
+  check(b, 'swear', 'Нецензурная лексика', 'мат в репликах', () => { toast(settings.swear ? 'Мат включён: заработает со следующей реплики' : 'Цензура включена'); });
   check(b, 'timed', 'Таймер выборов', 'решать на время');
   check(b, 'scares', 'Случайный скример', 'пугать при мигании ламп');
   check(b, 'lamps', 'Мигание ламп', 'включено');
+  const ui = document.createElement('div'); ui.className = 'row';
+  const uiLabel = document.createElement('span'); uiLabel.textContent = 'Интерфейс';
+  const uiSel = document.createElement('select'); uiSel.setAttribute('aria-label', 'Интерфейс');
+  uiSel.add(new Option('Автоматически', 'auto')); uiSel.add(new Option('Для телефона (крупный)', 'phone')); uiSel.add(new Option('Для компьютера', 'desktop'));
+  uiSel.value = settings.ui; uiSel.onchange = () => { settings.ui = uiSel.value; saveSettings(); resize(); };
+  ui.append(uiLabel, uiSel); b.append(ui);
   const head = document.createElement('h4'); head.textContent = 'Озвучка'; b.append(head);
   check(b, 'voice', 'Читать вслух', 'включено', () => { if (!settings.voice) hush(); });
   slider(b, 'voiceVol', 'Громкость голоса', 0, 1, .05);
@@ -936,11 +945,25 @@ document.addEventListener('keydown', e => {
 $('#qte button').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); tapQte(); });
 $('#splash').onclick = e => { e.stopPropagation(); if (!ready) return; $('#splash').classList.add('hidden'); menuSound(); scheduleAnomaly(); };
 
+const isPhone = () => settings.ui === 'phone' || (settings.ui === 'auto' &&
+  (matchMedia('(pointer:coarse)').matches ? Math.min(innerWidth, innerHeight) < 820 : innerHeight < 520));
 function resize() {
-  const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+  const w = innerWidth, h = innerHeight, phone = isPhone();
+  const k = Math.min(w / 1920, h / 1080);
   $('#stage').style.transform = `translate(-50%,-50%) scale(${k})`;
+  document.documentElement.classList.toggle('phone', phone);
+  document.documentElement.classList.toggle('portrait', phone && h > w);
 }
-addEventListener('resize', resize); resize();
+addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 150));
+visualViewport?.addEventListener('resize', resize); resize();
+// «Повернуть телефон»: по касанию пробуем раскрыть на весь экран и закрепить горизонталь
+$('#rotate').addEventListener('pointerdown', () => {
+  fullscreen();
+  screen.orientation?.lock?.('landscape').catch(() => {});
+});
+// на iPhone полноэкранного режима у страницы нет — не показываем бесполезную кнопку
+if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen))
+  document.querySelectorAll('[data-act=full]').forEach(b => b.hidden = true);
 
 // ——— Пылинки и плёночное зерно ———
 const ctx = $('#particles').getContext('2d');

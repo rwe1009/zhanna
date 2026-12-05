@@ -348,3 +348,78 @@ select{font:inherit;font-size:24px;padding:8px 12px;min-width:0;width:100%;backg
 #verButton{position:absolute;z-index:2;right:40px;bottom:32px;padding:12px 24px;border-radius:30px;background:rgba(8,8,10,.72);border:1px solid rgba(255,220,160,.35);font:700 24px UI,sans-serif;color:#ffc861}
 #verButton:hover{background:#ffc861;color:#1a1208}
 .changes{padding-left:30px;font:400 26px/1.6 Bitter,serif}
+
+/* ═══ Версия для телефона (включается сама на сенсорных экранах, см. «Настройки → Интерфейс») ═══ */
+html{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+body{touch-action:manipulation}
+#stage{touch-action:none}
+#rotate{display:none;position:fixed;inset:0;z-index:99;background:#050406;color:#f6f1e6;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font-family:Bitter,Georgia,serif}
+#rotate b{font-size:26px}
+#rotate span{font-size:16px;opacity:.65}
+html.portrait #rotate{display:flex}
+html.portrait #rotate svg{animation:turn 2.4s ease-in-out infinite}
+@keyframes turn{0%,30%{transform:rotate(0)}70%,100%{transform:rotate(-90deg)}}
+
+/* всё крупнее: сцена 1920 px сжимается примерно втрое, поэтому размеры здесь «с запасом» */
+html.phone #bar{opacity:.85;right:16px;left:16px;top:16px;gap:8px;flex-wrap:nowrap;justify-content:flex-end}
+html.phone #bar button{font-size:32px;padding:22px 24px;white-space:nowrap;background:rgba(8,8,10,.8)}
+html.phone #bag{top:150px}
+html.phone #bar button:hover:not(.active){background:rgba(8,8,10,.8);color:inherit}
+html.phone #subs{padding:90px 90px 40px;min-height:380px}
+html.phone #speaker{font-size:38px}
+html.phone #text{font-size:56px;max-width:1700px;min-height:80px}
+html.phone #next{border-left-width:24px;border-block-width:15px;right:50px;bottom:50px}
+html.phone #choices h4{font-size:54px;text-align:center}
+html.phone #choices .opts{gap:22px}
+html.phone #choices .opts button{max-width:590px;min-height:190px;font-size:44px;padding:24px 28px}
+html.phone #choices .opts button i{font-size:26px}
+html.phone #choices .opts button:hover{transform:none;background:rgba(18,16,18,.86);color:inherit;border-color:rgba(255,255,255,.18)}
+html.phone #choices .time{height:12px}
+html.phone #choices.free h4{font-size:44px}
+html.phone #choices button.leave,html.phone #choices button.hot{font-size:44px;padding:30px}
+html.phone #choices button.leave{width:760px}
+html.phone #choices button.hot{width:460px}
+html.phone #qte{top:250px}
+html.phone #qte small{font-size:36px;margin-top:6px}
+html.phone #qte b{margin-top:30px}
+html.phone #qte b{font-size:68px}
+html.phone #desk button span{opacity:1;font-size:40px}
+html.phone #notes p{font-size:40px}
+html.phone #notify b{font-size:54px}
+html.phone #notify small{font-size:30px}
+html.phone #toast{font-size:42px;padding:20px 44px;top:130px}
+html.phone .menuBox{left:110px;top:90px;gap:6px}
+html.phone .kicker{font-size:34px}
+html.phone .menuBox button{font-size:62px;padding:16px 0}
+html.phone .menuBox button:hover{transform:none;color:inherit}
+html.phone #verButton{font-size:36px;padding:18px 34px;right:30px;bottom:24px}
+html.phone #end h2{font-size:70px}
+html.phone #end .kicker{font-size:36px}
+html.phone #recap{grid-template-columns:repeat(3,560px)}
+html.phone #recap h5{font-size:36px}
+html.phone #recap p{font-size:30px}
+html.phone #end>button,html.phone #modalBody .big{width:860px;font-size:44px;padding:30px}
+html.phone #card b{font-size:130px}
+html.phone #card span{font-size:42px}
+html.phone #splash{font-size:64px}
+html.phone #splash small{font-size:36px}
+html.phone #devTag{font-size:34px}
+/* окна: настройки, история, сохранения */
+html.phone .panel{width:1800px;max-height:1020px;padding:36px 48px}
+html.phone .panel h3{font-size:62px}
+html.phone .panel header button{font-size:44px;padding:20px 34px;border:2px solid rgba(255,200,97,.5);border-radius:40px}
+html.phone #modalBody{font-size:40px;gap:24px}
+html.phone #modalBody h4{font-size:46px}
+html.phone .line{font-size:40px}
+html.phone .line b{font-size:30px}
+html.phone .slots{grid-template-columns:repeat(2,1fr)}
+html.phone .slot{height:330px;font-size:30px}
+html.phone .row{grid-template-columns:520px 1fr 130px;min-height:96px;gap:30px}
+html.phone select{font-size:36px;padding:16px 18px}
+html.phone input[type=range]{height:64px}
+html.phone input[type=checkbox]{width:58px;height:58px;accent-color:#ffc861}
+html.phone .row>button{font-size:40px;padding:14px}
+html.phone .changes{font-size:38px}
+html.phone .devLine{font-size:36px}
+html.phone .devLine b{font-size:26px}
+html.phone #modalBody input[type=search]{font-size:38px;padding:18px 22px}

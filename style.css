@@ -423,3 +423,8 @@ html.phone .changes{font-size:38px}
 html.phone .devLine{font-size:36px}
 html.phone .devLine b{font-size:26px}
 html.phone #modalBody input[type=search]{font-size:38px;padding:18px 22px}
+
+/* Широкие экраны: игровое поле 1920×1080 по центру, по краям размытый кадр */
+#fill{position:absolute;inset:-40px;background:#050406 url(assets/backgrounds/title.jpg) center/cover;filter:blur(34px) brightness(.5) saturate(1.1)}
+#game,.screen{left:var(--ox,0px);right:auto;width:1920px}
+#game,.screen{overflow:hidden}

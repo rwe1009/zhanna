@@ -151,6 +151,10 @@ function panTransform([fx, fy, z]) {
   const place = (f, size, view) => size <= view ? (view - size) / 2 : Math.min(0, Math.max(view - size, view / 2 - f * size));
   return `translate(${place(fx / 1584, w, 1920)}px,${place(fy / 672, h, 1080)}px) scale(${z})`;
 }
+// на широких экранах по бокам сцены — размытая копия кадра
+function setFill(name) {
+  $('#fill').style.backgroundImage = name && name !== 'black' ? `url(assets/backgrounds/${name}.jpg)` : 'none';
+}
 function setBackground(n, fresh) {
   const box = $('#bgs'), name = cur.bg;
   let el = box.lastElementChild;
@@ -162,6 +166,7 @@ function setBackground(n, fresh) {
     el.dataset.name = name;
     const img = document.createElement('div');
     if (name !== 'black') img.style.backgroundImage = `url(assets/backgrounds/${name}.jpg)`;
+    setFill(name);
     el.append(img); box.append(el);
     if (name === 'pan_wide') img.style.transform = panTransform(lastPan);
     void el.offsetWidth; el.classList.add('on');
@@ -390,8 +395,8 @@ function setBeam(n) {
 }
 function moveBeam(e) {
   if (!beamOn || modalOpen()) return;
-  const r = $('#stage').getBoundingClientRect(), k = 1920 / r.width;
-  const x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
+  const r = $('#stage').getBoundingClientRect(), k = $('#stage').offsetWidth / r.width;
+  const x = (e.clientX - r.left) * k - stageOffset, y = (e.clientY - r.top) * k;
   $('#beam').style.setProperty('--x', x + 'px'); $('#beam').style.setProperty('--y', y + 'px');
   const near = Math.hypot(x - TARGET.x, y - TARGET.y) < 220;
   if (near && !beamTimer) beamTimer = setTimeout(found, 800);
@@ -710,7 +715,7 @@ function setArt(name) {          // обложка меню меняется п�
   $('#menu').dataset.art = store.get('art', 'play');
 }
 function toMenu() {
-  playing = false; stopAuto(); closeModal(); clearScene(); setArt();
+  playing = false; stopAuto(); closeModal(); clearScene(); setArt(); setFill('title');
   $('#end').classList.add('hidden'); $('#menu').classList.remove('hidden');
   $('#btnContinue').disabled = !latest();
   menuSound();
@@ -945,12 +950,18 @@ document.addEventListener('keydown', e => {
 $('#qte button').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); tapQte(); });
 $('#splash').onclick = e => { e.stopPropagation(); if (!ready) return; $('#splash').classList.add('hidden'); menuSound(); scheduleAnomaly(); };
 
+let stageOffset = 0;
 const isPhone = () => settings.ui === 'phone' || (settings.ui === 'auto' &&
   (matchMedia('(pointer:coarse)').matches ? Math.min(innerWidth, innerHeight) < 820 : innerHeight < 520));
 function resize() {
   const w = innerWidth, h = innerHeight, phone = isPhone();
-  const k = Math.min(w / 1920, h / 1080);
-  $('#stage').style.transform = `translate(-50%,-50%) scale(${k})`;
+  // сцена растягивается на весь экран: логическая картинка 1920×1080 стоит по центру, по бокам — размытый фон
+  const W = Math.round(Math.min(2560, Math.max(1920, 1080 * w / h)));
+  stageOffset = (W - 1920) / 2;
+  const st = $('#stage');
+  st.style.width = W + 'px'; st.style.setProperty('--ox', stageOffset + 'px');
+  const k = Math.min(w / W, h / 1080);
+  st.style.transform = `translate(-50%,-50%) scale(${k})`;
   document.documentElement.classList.toggle('phone', phone);
   document.documentElement.classList.toggle('portrait', phone && h > w);
 }

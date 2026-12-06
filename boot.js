@@ -39,7 +39,7 @@ const Early = (() => {
   const add = (src, text) => new Promise(done => {
     const s = document.createElement('script');
     if (text != null) { s.textContent = text; document.body.append(s); return done(); }
-    s.src = src + '?v=11'; s.onload = s.onerror = () => done(); document.body.append(s);
+    s.src = src + '?v=12'; s.onload = s.onerror = () => done(); document.body.append(s);
   });
   await add('story.js', story);
   for (const f of ['voice.js', 'script.js', 'dev.js', 'changelog.js', 'access.js']) await add(f);

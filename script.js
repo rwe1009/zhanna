@@ -964,6 +964,7 @@ function resize() {
   st.style.transform = `translate(-50%,-50%) scale(${k})`;
   document.documentElement.classList.toggle('phone', phone);
   document.documentElement.classList.toggle('portrait', phone && h > w);
+  document.documentElement.classList.toggle('shortScreen', !phone && h < 640);
 }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 150));
 visualViewport?.addEventListener('resize', resize); resize();

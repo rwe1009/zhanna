@@ -435,3 +435,8 @@ html.phone #modalBody input[type=search]{font-size:38px;padding:18px 22px}
 .noteRow>button{border:1px solid #fff4;border-radius:8px;padding:10px 20px;font-size:24px}
 html.phone #modalBody textarea,html.phone #modalBody input[type=text]{font-size:38px;padding:20px 24px}
 html.phone .noteRow>button{font-size:34px;padding:16px 28px}
+
+/* Меню в две колонки на низких экранах, чтобы все кнопки были видны */
+html.phone .menuBox,.shortScreen .menuBox{display:grid;grid-template-columns:auto auto;justify-content:start;column-gap:90px;row-gap:0}
+html.phone .menuBox>:not(button),.shortScreen .menuBox>:not(button){grid-column:1/-1}
+html.phone .menuBox button{font-size:52px;padding:12px 0;text-align:left}

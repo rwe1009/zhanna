@@ -20,7 +20,7 @@ const Early = (() => {
         const raw = await crypto.subtle.decrypt({ name:'AES-GCM', iv:bytes(k.iv) }, kek, bytes(k.wk));
         const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
         const text = await crypto.subtle.decrypt({ name:'AES-GCM', iv:bytes(d.data.iv) }, key, bytes(d.data.ct));
-        return dec.decode(text);
+        return JSON.parse(dec.decode(text));
       } catch { /* не наш код — пробуем следующий */ }
     }
     return null;
@@ -35,11 +35,11 @@ const Early = (() => {
     try { story = await Early.open(code); } catch {}
     if (!story) { try { localStorage.removeItem(Early.KEY); } catch {} }   // код отозван или устарел
   }
-  window.BETA = !!story;
+  window.BETA = !!story; window.EARLY_GAME = story ? story.game : null; if (story) story = story.story;
   const add = (src, text) => new Promise(done => {
     const s = document.createElement('script');
     if (text != null) { s.textContent = text; document.body.append(s); return done(); }
-    s.src = src + '?v=10'; s.onload = s.onerror = () => done(); document.body.append(s);
+    s.src = src + '?v=11'; s.onload = s.onerror = () => done(); document.body.append(s);
   });
   await add('story.js', story);
   for (const f of ['voice.js', 'script.js', 'dev.js', 'changelog.js', 'access.js']) await add(f);

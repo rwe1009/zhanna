@@ -118,3 +118,17 @@ $('#bar').insertBefore(betaBtn, $('#devButton'));
 const betaMenu = document.createElement('button'); betaMenu.dataset.act = 'note'; betaMenu.textContent = 'Мои правки';
 $('.menuBox').append(betaMenu);
 document.querySelector('.kicker').firstChild.textContent = 'Ранняя версия · для тестеров · ';
+
+// мини-игра «Побег с колбасой»: лежит зашифрованной в early.dat, запускается в рамке поверх новеллы
+function openGame() {
+  if (!window.EARLY_GAME) return;
+  stopAuto?.(); hush?.();
+  const f = document.createElement('iframe');
+  f.srcdoc = window.EARLY_GAME; f.allow = 'fullscreen; autoplay';
+  f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:#000';
+  const off = e => { if (e.data && e.data.kolbasa === 'exit') { f.remove(); removeEventListener('message', off); } };
+  addEventListener('message', off); document.body.append(f);
+}
+ACTIONS.game = openGame;
+const gameBtn = document.createElement('button'); gameBtn.dataset.act = 'game'; gameBtn.textContent = 'Мини-игра';
+$('.menuBox').append(gameBtn);

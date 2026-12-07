@@ -1,7 +1,7 @@
 'use strict';
 const $ = s => document.querySelector(s);
-const KEY = window.BETA ? 'zhanna-beta-v1' : 'zhanna-novel-v3';
-const POS = { left:{1:500,2:500,3:370}, center:{1:960,2:960,3:960}, right:{1:1420,2:1420,3:1550} };
+const KEY = window.BETA ? (window.CH2 ? 'zhanna-beta2-v1' : 'zhanna-beta-v1') : 'zhanna-novel-v3';
+const POS = { left:{1:500,2:500,3:370,4:330}, center:{1:960,2:960,3:960}, right:{1:1420,2:1420,3:1550,4:1590}, ml:{4:770}, mr:{4:1150} };
 const ITEMS = { light:'Фонарик', paper:'Листок', drive:'Флешка', mop:'Швабра' };
 
 // ——— Хранилище (если браузер запретит LocalStorage, игра всё равно работает) ———
@@ -18,7 +18,13 @@ let cardTimer = 0, autoTimer = 0, holdTimer = 0, timed = null, qte = null;
 
 const BASE = { bg:'pan_wide', pan:null, cam:'drift', at:null, mood:'warm', show:[], music:'warm', amb:'birds', lamps:false, desk:false, graffiti:false, lit:false, box:false, formulas:false, slide:null, scare:null, breach:false };
 const indexOf = label => STORY.findIndex(x => x.label === label);
-const test = c => c[0] === '!' ? !flags[c.slice(1)] : !!flags[c];
+// условие: флаг, !флаг, шкала>=3, a&&b, a||b (&& сильнее ||)
+const test1 = c => {
+  const m = /^(\w+)(>=|<=|>|<)(-?\d+)$/.exec(c);
+  if (m) { const v = flags[m[1]] || 0, x = +m[3]; return m[2] === '>=' ? v >= x : m[2] === '<=' ? v <= x : m[2] === '>' ? v > x : v < x; }
+  return c[0] === '!' ? !flags[c.slice(1)] : !!flags[c];
+};
+const test = c => c.split('||').some(p => p.split('&&').every(test1));
 const interactive = n => !!(n.choice || n.spot || n.pick || n.beam);
 const modalOpen = () => !$('#modal').classList.contains('hidden');
 const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -106,7 +112,7 @@ function say(n) {
   if (!settings.voice || !n.t) return;
   duckTo = n.w === 'liza' ? .12 : .35;
   duck(true);
-  if (!HAS_RECORDS || n.censored) return speakLine(n);
+  if (!HAS_RECORDS || n.censored || window.CH2) return speakLine(n);
   playRecord(String(idx + 1).padStart(3, '0') + (n.variant ? 'abc'[n.variant] : ''), () => speakLine(n));
 }
 function speakLine(n) {
@@ -153,7 +159,7 @@ function panTransform([fx, fy, z]) {
 }
 // на широких экранах по бокам сцены — размытая копия кадра
 function setFill(name) {
-  $('#fill').style.backgroundImage = name && name !== 'black' ? `url(assets/backgrounds/${name}.jpg)` : 'none';
+  $('#fill').style.backgroundImage = name && name !== 'black' && !window.NOBG ? `url(assets/backgrounds/${name}.jpg)` : 'none';
 }
 function setBackground(n, fresh) {
   const box = $('#bgs'), name = cur.bg;
@@ -165,7 +171,7 @@ function setBackground(n, fresh) {
     el.className = `bg cut-${cut}` + (name === 'pan_wide' ? ' wide' : '');
     el.dataset.name = name;
     const img = document.createElement('div');
-    if (name !== 'black') img.style.backgroundImage = `url(assets/backgrounds/${name}.jpg)`;
+    if (name !== 'black' && !window.NOBG) img.style.backgroundImage = `url(assets/backgrounds/${name}.jpg)`;
     setFill(name);
     el.append(img); box.append(el);
     if (name === 'pan_wide') img.style.transform = panTransform(lastPan);
@@ -189,7 +195,7 @@ function setSprites(list, speaker) {
   const who = speaker === 'think' ? 'alexey' : speaker;
   const cast = list.map(([id, pos]) => {
     let [name, pose] = id.split(':');
-    if (name === 'liza' && pose === 'norm' && flags.hit) pose = 'hold';
+    if (name === 'liza' && pose === 'norm' && flags.hit && !window.CH2) pose = 'hold';
     return { name, pose, pos };
   });
   const names = cast.map(x => x.name);
@@ -432,8 +438,8 @@ function nextIndex(i) {
   let j = from.goto ? indexOf(from.goto) : i + 1;
   while (j < STORY.length) {
     const n = STORY[j];
-    if (n.jump) j = indexOf(n.goto);
-    else if (n.if && !test(n.if)) j++;
+    if (n.if && !test(n.if)) j++;
+    else if (n.jump) j = indexOf(n.goto);
     else break;
   }
   return j;
@@ -467,6 +473,12 @@ function render(i, { silent = false, restore = null } = {}) {
   if (n.hush) hardStop();
   if (n.pick) flags.gone_now = false;
   if (n.setFlag && !flags[n.setFlag]) flags[n.setFlag] = true;
+  if (n.clear) n.clear.forEach(k => delete flags[k]);
+  if (n.add && flags['a' + i] === undefined) {          // тихое изменение скрытых шкал: один раз на реплику
+    flags['a' + i] = 1;
+    for (const k in n.add) flags[k] = (flags[k] || 0) + n.add[k];
+    window.onScale && window.onScale(n.add);
+  }
   if (n.art) setArt(n.art);
   if (n.dictator) store.set('dictator', true);
   clearTimeout(jokeTimer);
@@ -567,7 +579,7 @@ function showActions(n) {
     box.className = 'on';
     heading(n.choice);
     const row = document.createElement('div'); row.className = 'opts';
-    const available = n.options.filter(o => !o[3] || flags[o[3]]);
+    const available = n.options.filter(o => !o[3] || test(o[3]));
     const select = ([label, target, set, , note], late) => {
       stopTimed();
       history.push(['Выбор', label, '#ffc861']);
@@ -577,7 +589,14 @@ function showActions(n) {
       render(indexOf(target));
       if (note) remember(note);
     };
-    available.forEach((o, k) => button(row, o[0], () => select(o), '', k + 1));
+    available.forEach((o, k) => {
+      const b = button(row, o[0], () => select(o), '', k + 1);
+      if (window.BETA && (o[5] || (n.time && k === Math.min(n.def || 0, available.length - 1)))) {   // подсказки беты: что это изменит
+        const hint = document.createElement('small'); hint.className = 'betaHint';
+        hint.textContent = [n.time && k === Math.min(n.def || 0, available.length - 1) ? 'по умолчанию' : '', o[5] || ''].filter(Boolean).join(' · ');
+        b.append(hint);
+      }
+    });
     box.append(row);
     if (settings.timed && n.time) {
       const bar = document.createElement('div'); bar.className = 'time'; bar.innerHTML = '<b></b>';
@@ -832,7 +851,7 @@ function showSlots(mode) {
     const el = document.createElement('button'); el.className = 'slot';
     const label = document.createElement('span');
     if (d && STORY[d.i]) {
-      if (d.st.bg !== 'black') el.style.backgroundImage = `url(assets/backgrounds/${d.st.bg}.jpg)`;
+      if (d.st.bg !== 'black' && !window.NOBG) el.style.backgroundImage = `url(assets/backgrounds/${d.st.bg}.jpg)`;
       const n = STORY[d.i], line = (!settings.swear && n.clean) || n.t || n.choice || n.pick || n.spot || n.beam || '…';
       label.textContent = `${name} · ${new Date(d.time).toLocaleString('ru-RU')} — ${line.slice(0, 60)}`;
     } else label.textContent = `${name} · пусто`;

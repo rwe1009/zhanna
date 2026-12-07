@@ -22,7 +22,7 @@ function betaContext() {
   const n = STORY[idx] || {};
   const who = n.w && NAMES[n.w] ? NAMES[n.w][0] : '';
   const text = (typeof full === 'string' && full) || n.t || n.choice || n.pick || n.spot || n.beam || '';
-  return { line:idx + 1, who, text:text.slice(0, 220), bg:cur.bg || '' };
+  return { line:idx + 1, who, text:text.slice(0, 220), bg:cur.bg || '', st:window.CH2 ? betaScalesLine() : '' };
 }
 
 function betaReport(d) {
@@ -33,6 +33,7 @@ function betaReport(d) {
     lines.push(`${k + 1}) [${type}]` + (n.line ? ` реплика №${n.line}${n.who ? ' · ' + n.who : ''}` : ' (общее)'));
     if (n.text0) lines.push(`   Сейчас: «${n.text0}»`);
     if (n.bg) lines.push(`   Фон: ${n.bg}`);
+    if (n.st) lines.push(`   Шкалы: ${n.st}`);
     lines.push(`   → ${n.text || '(без текста)'}`, '');
   });
   return lines.join('\n');
@@ -80,7 +81,7 @@ function openNotes() {
   add.onclick = () => {
     const text = area.value.trim();
     if (!text && sel.value !== 'delete') return toast('Напишите, что поправить');
-    d.notes.push({ type:sel.value, line:ctx?.line || 0, who:ctx?.who || '', text0:ctx?.text || '', bg:sel.value === 'image' ? ctx?.bg : '', text });
+    d.notes.push({ type:sel.value, line:ctx?.line || 0, who:ctx?.who || '', text0:ctx?.text || '', bg:sel.value === 'image' ? ctx?.bg : '', st:ctx?.st || '', text });
     betaSave(d); toast('Правка сохранена'); openNotes();
   };
   b.append(sel, area, add);
@@ -132,3 +133,104 @@ function openGame() {
 ACTIONS.game = openGame;
 const gameBtn = document.createElement('button'); gameBtn.dataset.act = 'game'; gameBtn.textContent = 'Мини-игра';
 $('.menuBox').append(gameBtn);
+
+
+// ═══════ Бета главы 2: подпись вместо фона, скрытое, пропуск быстрых действий ═══════
+const SCALES = [
+  ['grudge', 'Обида Лизы', 'Растёт, если Лёша задел её шваброй, промолчал или не извинился. ≥3: Лиза не идёт в подсобку, не дежурит с Лёшей, едет молча; ≥3 даёт шумный конец'],
+  ['trustL', 'Доверие Лизы к Лёше', 'Растёт, когда Лёша держит её за руку и не спорит с чтением по губам'],
+  ['anxL', 'Тревога Лизы за Лёшу', 'Растёт от больших ставок и предметов вопреки предупреждению. ≥3 после реванша: Лиза перестаёт предупреждать'],
+  ['trustS', 'Доверие Шамиля', 'Растёт, если Лёша слушает предупреждения и делит припасы поровну'],
+  ['bondA', 'Связь с Артёмом', 'Растёт от карт, ночных разговоров и общих решений'],
+  ['fear', 'Страх группы', '≥4 даёт шумный конец'],
+  ['noise', 'Шум', '≥3 даёт шумный конец']
+];
+const BETA_FLAGS = [['code', 'Листок с кодом'], ['whistle', 'Свисток'], ['photo', 'Фотография группы'], ['cutters', 'Кусачки'],
+  ['stash', 'Спрятан запас'], ['sick', 'Артёму плохо после банки'], ['lamp_lost', 'Фонарь ушёл Артёму'], ['mute', 'Лиза больше не предупреждает'],
+  ['mallphoto', 'Снимок в «Океании»'], ['mop', 'Глава 1: швабра взята'], ['hit', 'Глава 1: Лёша задел Лизу']];
+const betaEnding = () => (flags.grudge || 0) >= 3 || (flags.fear || 0) >= 4 || (flags.noise || 0) >= 3 ? 'Б (шумный)' : 'А (тихий)';
+function betaScalesLine() {
+  return SCALES.map(([k, name]) => `${name} ${flags[k] || 0}`).join(', ') + '; финал ' + betaEnding();
+}
+
+if (window.CH2) {
+  document.documentElement.classList.add('beta');
+  document.querySelector('.kicker').firstChild.textContent = 'Ранняя версия · для тестеров · ';
+  $('#devTap').textContent = 'Глава 2';
+  document.querySelector('#end .kicker').textContent = 'Конец второй главы';
+
+  // подпись вместо фона: чёрный экран и текст, каким будет фон
+  const cap = document.createElement('div'); cap.id = 'bgcap'; cap.hidden = true;
+  $('#bgs').after(cap);
+  // панель скрытых шкал
+  const hud = document.createElement('div'); hud.id = 'hud'; $('#game').append(hud);
+  let hudOn = true;
+  try { hudOn = localStorage.getItem('zhanna-beta-hud') !== '0'; } catch {}
+  const refresh = () => {
+    const bg = typeof BGTEXT !== 'undefined' ? BGTEXT[cur.bg] : '';
+    cap.hidden = !playing || !bg || cur.bg === 'black' || !!STORY[idx]?.intro;
+    if (!cap.hidden) { cap.innerHTML = ''; const s = document.createElement('small'); s.textContent = 'ФОН ' + cur.bg.toUpperCase(); cap.append(s, bg); }
+    hud.hidden = !playing || !hudOn || !!STORY[idx]?.intro;
+    if (!hud.hidden) {
+      hud.innerHTML = '';
+      const t = document.createElement('b'); t.textContent = 'СКРЫТОЕ (видно только в бете)'; hud.append(t);
+      hud.append('\n' + SCALES.map(([k, name]) => `${name}: ${flags[k] || 0}`).join('\n'));
+      const items = BETA_FLAGS.filter(([k]) => flags[k]).map(([, n]) => n);
+      hud.append('\nФинал сейчас: ' + betaEnding() + '\nФлаги: ' + (items.join(', ') || 'нет'));
+    }
+  };
+  setInterval(refresh, 250);
+
+  // всплывающая подсказка, когда выбор тихо меняет шкалы
+  window.onScale = add => {
+    const names = Object.fromEntries(SCALES.map(([k, n]) => [k, n]));
+    const text = Object.entries(add).filter(([k]) => names[k]).map(([k, v]) => `${names[k]} ${v > 0 ? '+' : ''}${v}`).join(' · ');
+    if (text) setTimeout(() => toast('Скрыто: ' + text), 60);
+  };
+
+  // пропуск быстрых действий: «успех» или «провал», чтобы проверить обе ветки
+  const skips = document.createElement('div'); skips.className = 'skips';
+  for (const [label, ok] of [['Пропустить: успех', true], ['Пропустить: провал', false]]) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'skip'; b.textContent = label;
+    b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (qte) endQte(ok); });
+    skips.append(b);
+  }
+  $('#qte').append(skips);
+
+  // окно «Скрытое»: шкалы и флаги, которые можно поменять руками
+  function openHidden() {
+    const b = openModal('Скрытое: шкалы и флаги');
+    const mkEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+    const head = mkEl('p', 'line', 'Финал сейчас: ' + betaEnding() + '. Шумный, если обида Лизы ≥3, или страх ≥4, или шум ≥3.'); b.append(head);
+    const hudBtn = mkEl('button', 'big', hudOn ? 'Спрятать панель на экране' : 'Показать панель на экране');
+    hudBtn.onclick = () => { hudOn = !hudOn; try { localStorage.setItem('zhanna-beta-hud', hudOn ? '1' : '0'); } catch {} openHidden(); };
+    b.append(hudBtn);
+    b.append(mkEl('h4', '', 'Шкалы'));
+    for (const [k, name, note] of SCALES) {
+      const row = mkEl('div', 'scaleRow'); const label = mkEl('span', '', `${name}: ${flags[k] || 0}`);
+      const minus = mkEl('button', '', '−'), plus = mkEl('button', '', '+');
+      minus.onclick = () => { flags[k] = (flags[k] || 0) - 1; autosave(); openHidden(); };
+      plus.onclick = () => { flags[k] = (flags[k] || 0) + 1; autosave(); openHidden(); };
+      row.append(label, minus, plus); b.append(row);
+      b.append(mkEl('p', 'line', note));
+    }
+    b.append(mkEl('h4', '', 'Предметы и флаги'));
+    for (const [k, name] of BETA_FLAGS) {
+      const row = mkEl('label', 'row'); const cb = mkEl('input'); cb.type = 'checkbox'; cb.checked = !!flags[k];
+      cb.onchange = () => { if (cb.checked) flags[k] = true; else delete flags[k]; autosave(); openHidden(); };
+      row.append(mkEl('span', '', name), cb); b.append(row);
+    }
+  }
+  ACTIONS.hidden = openHidden;
+  const hideBtn = document.createElement('button'); hideBtn.dataset.act = 'hidden'; hideBtn.textContent = 'Скрытое';
+  $('#bar').insertBefore(hideBtn, $('#devButton'));
+
+  // конец главы: показываем и скрытые шкалы
+  const origEnding = ending;
+  ending = function () {
+    origEnding();
+    const d = document.createElement('div'); const h = document.createElement('h5'); h.textContent = 'Скрытое (бета)'; d.append(h);
+    for (const line of [...SCALES.map(([k, n]) => `${n}: ${flags[k] || 0}`), 'Финал: ' + betaEnding()]) { const p = document.createElement('p'); p.textContent = line; d.append(p); }
+    $('#recap').append(d);
+  };
+}

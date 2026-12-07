@@ -1,6 +1,6 @@
 /* Панель разработчика: 10 нажатий на слова «Глава 1» в главном меню. */
 'use strict';
-const dev = { open:false, autoQte:false, tag:false };
+const dev = { open:false, autoQte:false, tag:!!window.BETA };
 
 (() => {
   // ——— Секретный вход ———
@@ -58,7 +58,13 @@ const dev = { open:false, autoQte:false, tag:false };
   }
 
   // ——— Названия сцен для полной истории ———
-  const SCENES = [
+  const SCENES2 = [
+    ['Бета: что было в главе 1', n => n.label === 's0'], ['Сцена 1. Дверь', n => n.label === 's1'], ['Сцена 2. Деканат и осмотр', n => n.label === 's2'],
+    ['Сцена 3. Комната охраны', n => n.label === 's3'], ['Сцена 4. Привал и воспоминания', n => n.label === 's4'],
+    ['Сцена 5. Двор и Артём Фуст', n => n.label === 's5'], ['Сцена 6. «Магнолия»', n => n.label === 's6'],
+    ['Сцена 7. Подсобка', n => n.label === 's7'], ['Сцена 8. «Океания»', n => n.label === 's8'], ['Сцена 9. Финал', n => n.label === 's9']
+  ];
+  const SCENES = window.CH2 ? SCENES2 : [
     ['Пролог: пролёт камеры', n => true],
     ['Пчёлки', n => n.bg === 'bees'],
     ['Лиза спит', n => n.t === 'Жанна поворачивается к Лизе. Лиза спит.'],
@@ -129,7 +135,8 @@ const dev = { open:false, autoQte:false, tag:false };
     row.append(name, input); body.append(row);
   }
   function refreshTag() {
-    $('#devTag').textContent = dev.tag && playing ? `№ ${idx + 1} · фон ${cur.bg}` : '';
+    const title = typeof BGTEXT !== 'undefined' && BGTEXT[cur.bg] ? ' · ' + BGTEXT[cur.bg].split(/[:,.]/)[0] : '';
+    $('#devTag').textContent = dev.tag && playing ? `№ ${idx + 1} · фон ${cur.bg}${title}` : '';
   }
   setInterval(refreshTag, 300);
 
@@ -143,7 +150,7 @@ const dev = { open:false, autoQte:false, tag:false };
     });
     check(body, 'Быстрые действия проходятся сами', dev.autoQte, v => dev.autoQte = v);
     check(body, 'Показывать номер реплики', dev.tag, v => { dev.tag = v; refreshTag(); });
-    if (playing) {
+    if (playing && !window.CH2) {
       const h = document.createElement('h4'); h.textContent = 'Предметы'; body.append(h);
       for (const [key, name] of Object.entries(ITEMS)) check(body, name, !!flags[key], v => { flags[key] = v; showBag(); });
     }
@@ -161,6 +168,7 @@ const dev = { open:false, autoQte:false, tag:false };
       } else { b.dataset.sure = 1; b.textContent = 'Точно сбросить? Нажмите ещё раз'; }
     });
   }
+  if (window.BETA) $('#devButton').hidden = false;      // в бете меню разработчика открыто сразу
   // скример рисуется на игровом экране: из меню сначала открываем сцену
   function enterGameIfMenu() { if (!playing) jumpTo(0); }
 })();

@@ -14,7 +14,13 @@ const Voice = (() => {
     guard:{ name:'Охранник', sex:'m', pitch:.35, rate:.72, slot:2, sample:'Есть чё похавать?' },
     zhanna:{ name:'Жанна', sex:'f', pitch:1.16, rate:1.18, slot:0, sample:'Элитную! Баварскую! Колбасу!' },
     liza:{ name:'Лиза', sex:'f', pitch:1.16, rate:.98, slot:1, sample:'Жанна… Б в другой стороне.' },
-    teacher:{ name:'Преподаватель', sex:'f', pitch:.8, rate:.96, slot:2, sample:'Перерыв.' }
+    teacher:{ name:'Преподаватель', sex:'f', pitch:.8, rate:.96, slot:2, sample:'Перерыв.' },
+    artem:{ name:'Артём', sex:'m', pitch:1.1, rate:1.14, slot:3, sample:'Это же как в Метро!' },
+    mikhalych:{ name:'Михалыч', sex:'m', pitch:.7, rate:.9, slot:4, sample:'Вы кто? Кусаетесь?' },
+    zina:{ name:'Зина', sex:'f', pitch:.88, rate:.92, slot:2, sample:'В супе душа.' },
+    rita:{ name:'Рита', sex:'f', pitch:1.04, rate:1.04, slot:3, sample:'Давайте один кадр.' },
+    mom:{ name:'Голос мамы', sex:'f', pitch:.95, rate:.98, slot:4, sample:'Шамиль, ты поел?' },
+    baba:{ name:'Бабуля', sex:'f', pitch:.82, rate:.9, slot:2, sample:'Пирожки ждут.' }
   };
   const TONES = {
     shout:{ pitch:1.12, rate:1.1, vol:1 },

@@ -25,7 +25,7 @@ const test1 = c => {
   return c[0] === '!' ? !flags[c.slice(1)] : !!flags[c];
 };
 const test = c => c.split('||').some(p => p.split('&&').every(test1));
-const interactive = n => !!(n.choice || n.spot || n.pick || n.beam);
+const interactive = n => !!(n.choice || n.spot || n.pick || n.beam || n.keypad);
 const modalOpen = () => !$('#modal').classList.contains('hidden');
 const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -524,6 +524,13 @@ function play(n, silent = false) {
   if (n.sfx && n.fx !== 'got:mop') sfx(n.sfx, n.sfx === 'hum' ? .35 : 1);
   if (n.note) remember(n.note);
   if (n.hold) {
+    if (window.CH2 && n.t) {                      // реплика с паузой: показываем текст сразу, потом ждём
+      if (!silent && !n.card) {
+        const who = n.w ? NAMES[n.w] : null;
+        history.push([who ? who[0] : '', n.t, who ? who[1] : '#ffc861']);
+      }
+      say(n); $('#text').textContent = full; $('#subs').classList.add('done');
+    }
     const tick = () => { if (modalOpen() || document.hidden) holdTimer = setTimeout(tick, 400); else advance(); };
     holdTimer = setTimeout(tick, n.hold * 1000);
     return;
@@ -573,7 +580,44 @@ function button(box, label, action, cls = '', num = 0) {
   return b;
 }
 function heading(text) { const h = document.createElement('h4'); h.textContent = text; $('#choices').append(h); }
+function showKeypad(n) {
+  const k = n.keypad, box = $('#choices');
+  box.className = 'on free keypad';
+  heading(k.title || 'Введите код');
+  let val = '', tries = 0, busy = false;
+  const screen = document.createElement('div'); screen.className = 'kpScreen';
+  const info = document.createElement('div'); info.className = 'kpInfo';
+  const draw = () => {
+    screen.textContent = (val + '····').slice(0, k.code.length).split('').join(' ');
+    info.textContent = 'Попыток: ' + (k.max - tries);
+  };
+  const check = () => {
+    if (val === k.code) { busy = true; sfx('success'); setTimeout(() => render(indexOf(k.ok)), 450); return; }
+    tries++; val = ''; sfx('fail');
+    screen.classList.add('bad'); setTimeout(() => screen.classList.remove('bad'), 450);
+    if (tries >= k.max) { busy = true; return setTimeout(() => render(indexOf(k.fail)), 600); }
+    draw();
+  };
+  const press = d => {
+    if (busy || val.length >= k.code.length) return;
+    val += d; sfx('click'); draw();
+    if (val.length === k.code.length) { busy = true; setTimeout(() => { busy = false; check(); }, 250); }
+  };
+  const back = () => { if (!busy) { val = val.slice(0, -1); draw(); } };
+  const pad = document.createElement('div'); pad.className = 'kpPad';
+  for (const d of ['1','2','3','4','5','6','7','8','9','←','0','C']) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = d;
+    if ((k.worn || []).includes(+d) && /\d/.test(d)) b.className = 'worn';
+    b.onclick = e => { e.stopPropagation(); if (d === '←') back(); else if (d === 'C') { if (!busy) { val = ''; draw(); } } else press(d); };
+    pad.append(b);
+  }
+  box.append(screen, info, pad);
+  if (k.leave) button(box, 'Отойти от двери', () => render(indexOf(k.leave)), 'leave');
+  window.kpPress = press; window.kpBack = back;
+  draw();
+}
 function showActions(n) {
+  if (n.keypad) return showKeypad(n);
   const box = $('#choices');
   if (n.choice) {
     box.className = 'on';
@@ -963,6 +1007,11 @@ document.addEventListener('keydown', e => {
     if (!e.target.closest('button')) { e.preventDefault(); advance(); }
   }
   if (e.code === 'KeyH') showHistory();
+  if (STORY[idx].keypad && window.kpPress) {
+    const dg = /^(?:Digit|Numpad)([0-9])$/.exec(e.code);
+    if (dg) return window.kpPress(dg[1]);
+    if (e.code === 'Backspace') return window.kpBack();
+  }
   const num = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
   if (num && STORY[idx].choice) $('#choices .opts')?.children[num[1] - 1]?.click();
 });

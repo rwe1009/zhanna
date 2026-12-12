@@ -460,3 +460,14 @@ html.phone #hud{font-size:23px;max-width:560px}
 html.phone .betaHint{font-size:26px}
 html.beta.phone #bar button{font-size:26px;padding:16px 18px}
 html.phone #qte button.skip{font-size:34px}
+
+/* ——— Кодовый замок (глава 2) ——— */
+#choices.keypad { display:flex; flex-direction:column; align-items:center; gap:14px; }
+.kpScreen { font:700 54px/1 'Courier New',monospace; letter-spacing:.18em; color:#ffd36a; background:#0b0d10; border:2px solid #4a4f58; border-radius:10px; padding:14px 30px; min-width:300px; text-align:center; }
+.kpScreen.bad { color:#ff5c5c; border-color:#ff5c5c; animation:kpShake .4s; }
+@keyframes kpShake { 25% { transform:translateX(-10px); } 75% { transform:translateX(10px); } }
+.kpInfo { color:#9aa3ad; font-size:20px; }
+.kpPad { display:grid; grid-template-columns:repeat(3,92px); gap:10px; }
+.kpPad button { height:72px; font:700 32px 'Courier New',monospace; border-radius:10px; border:2px solid #3b4048; background:#1a1d22; color:#d8dde3; cursor:pointer; }
+.kpPad button.worn { background:#2c2b25; color:#fff4cf; border-color:#8a7f55; box-shadow:inset 0 0 14px rgba(255,235,160,.35); }
+.kpPad button:active { transform:scale(.96); }

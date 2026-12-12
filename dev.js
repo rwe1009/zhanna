@@ -21,6 +21,7 @@ const dev = { open:false, autoQte:false, tag:!!window.BETA };
   function edges(i) {
     const n = STORY[i], to = (label, flags = []) => [indexOf(label), flags];
     if (n.choice) return n.options.map(o => to(o[1], [o[2], o[3]].filter(Boolean)));
+    if (n.keypad) return [to(n.keypad.ok), to(n.keypad.fail), to(n.keypad.leave)].filter(e => e[0] >= 0);
     if (n.spot) return [to('desk_open'), to('corridor')];
     if (n.pick) return [to('r_light', ['light', 'took']), to('r_paper', ['paper', 'took']), to('r_drive', ['drive', 'took']),
                         to('corridor'), to('refuse')];

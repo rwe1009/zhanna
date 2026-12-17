@@ -166,7 +166,7 @@ if (window.CH2) {
   try { hudOn = localStorage.getItem('zhanna-beta-hud') !== '0'; } catch {}
   const refresh = () => {
     const bg = typeof BGTEXT !== 'undefined' ? BGTEXT[cur.bg] : '';
-    cap.hidden = !playing || !bg || cur.bg === 'black' || !!STORY[idx]?.intro;
+    cap.hidden = !playing || !bg || cur.bg === 'black' || !!STORY[idx]?.intro || (typeof CH2IMG !== 'undefined' && CH2IMG.includes(cur.bg));
     if (!cap.hidden) { cap.innerHTML = ''; const s = document.createElement('small'); s.textContent = 'ФОН ' + cur.bg.toUpperCase(); cap.append(s, bg); }
     hud.hidden = !playing || !hudOn || !!STORY[idx]?.intro;
     if (!hud.hidden) {
@@ -178,6 +178,8 @@ if (window.CH2) {
     }
   };
   setInterval(refresh, 250);
+  // подгружаем картинки главы 2 заранее, чтобы кадры не мигали
+  if (typeof CH2IMG !== 'undefined') setTimeout(() => CH2IMG.forEach((k, i) => setTimeout(() => { new Image().src = `assets/c2/${k}.jpg`; }, i * 150)), 2500);
 
   // всплывающая подсказка, когда выбор тихо меняет шкалы
   window.onScale = add => {

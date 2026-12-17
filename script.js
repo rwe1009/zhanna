@@ -158,8 +158,15 @@ function panTransform([fx, fy, z]) {
   return `translate(${place(fx / 1584, w, 1920)}px,${place(fy / 672, h, 1080)}px) scale(${z})`;
 }
 // на широких экранах по бокам сцены — размытая копия кадра
+// адрес фона: в закрытой главе 2 свои картинки (assets/c2), для остальных ключей остаётся подпись на чёрном
+function bgUrl(name) {
+  if (!name || name === 'black' || window.NOBG) return '';
+  if (window.CH2) return typeof CH2IMG !== 'undefined' && CH2IMG.includes(name) ? `assets/c2/${name}.jpg` : '';
+  return `assets/backgrounds/${name}.jpg`;
+}
 function setFill(name) {
-  $('#fill').style.backgroundImage = name && name !== 'black' && !window.NOBG ? `url(assets/backgrounds/${name}.jpg)` : 'none';
+  const u = bgUrl(name);
+  $('#fill').style.backgroundImage = u ? `url(${u})` : 'none';
 }
 function setBackground(n, fresh) {
   const box = $('#bgs'), name = cur.bg;
@@ -171,7 +178,7 @@ function setBackground(n, fresh) {
     el.className = `bg cut-${cut}` + (name === 'pan_wide' ? ' wide' : '');
     el.dataset.name = name;
     const img = document.createElement('div');
-    if (name !== 'black' && !window.NOBG) img.style.backgroundImage = `url(assets/backgrounds/${name}.jpg)`;
+    { const u = bgUrl(name); if (u) img.style.backgroundImage = `url(${u})`; }
     setFill(name);
     el.append(img); box.append(el);
     if (name === 'pan_wide') img.style.transform = panTransform(lastPan);
@@ -895,7 +902,7 @@ function showSlots(mode) {
     const el = document.createElement('button'); el.className = 'slot';
     const label = document.createElement('span');
     if (d && STORY[d.i]) {
-      if (d.st.bg !== 'black' && !window.NOBG) el.style.backgroundImage = `url(assets/backgrounds/${d.st.bg}.jpg)`;
+      { const u = bgUrl(d.st.bg); if (u) el.style.backgroundImage = `url(${u})`; }
       const n = STORY[d.i], line = (!settings.swear && n.clean) || n.t || n.choice || n.pick || n.spot || n.beam || '…';
       label.textContent = `${name} · ${new Date(d.time).toLocaleString('ru-RU')} — ${line.slice(0, 60)}`;
     } else label.textContent = `${name} · пусто`;

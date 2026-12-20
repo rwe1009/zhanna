@@ -143,3 +143,94 @@
 @media (prefers-reduced-motion: reduce) {
   #menu *, #menu *::before, #menu *::after { animation: none !important; transition: none !important; }
 }
+/* Свет помещения и объёмный рендер терминала. */
+#menu {
+  background: #080e0c !important;
+  isolation: isolate;
+}
+#menu::before {
+  content: '';
+  position: absolute;
+  inset: -18px;
+  background: linear-gradient(90deg, #09100dd9, #16221b70 45%, #050c0bd9),
+    url('./terminal-room.jpg') center / cover no-repeat;
+  filter: brightness(.55) saturate(.62) blur(2px);
+  pointer-events: none;
+  z-index: -1;
+}
+#menu .art {
+  background: url('./terminal-render.png') center / 100% 100% no-repeat !important;
+}
+#menu .art::after {
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0 !important;
+  background:
+    radial-gradient(ellipse at 50% 40%, transparent 36%, #02070580 100%),
+    linear-gradient(110deg, #e0a14a16, transparent 27%, transparent 75%, #4f86911c);
+}
+#menu .terminal-status {
+  top: 217px;
+  left: calc(50% - 393px);
+  width: 786px;
+  font-size: 15px;
+  color: #a4bb8e;
+}
+#menu .menuBox {
+  top: 250px !important;
+  left: calc(50% - 393px) !important;
+  width: 786px !important;
+  height: 330px !important;
+  gap: 3px;
+  text-shadow: 0 0 8px #87d46b70;
+}
+#menu .menuBox .kicker { font-size: 14px !important; }
+#menu .menuBox h1 { font-size: 34px !important; margin-bottom: 5px !important; }
+#menu .menuBox h1 em { font-size: 19px !important; margin-left: 12px; }
+#menu .menuBox button {
+  min-height: 36px !important;
+  width: 425px !important;
+  padding: 4px 12px 4px 30px !important;
+  font-size: 23px !important;
+}
+#menu .terminal-detail {
+  top: 87px;
+  left: 465px;
+  width: 310px;
+  font-size: 18px;
+}
+#menu .terminal-detail b { font-size: 19px; }
+#menu .terminal-detail .terminal-meter { margin: 12px 0; height: 30px; }
+#menu .menuBox::after {
+  content: '';
+  position: absolute;
+  inset: -35px -20px -8px;
+  border-radius: 18px;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, #020b0720 0px, #020b0720 1px, transparent 2px, transparent 5px);
+  animation: terminal-flicker 9s infinite;
+}
+@keyframes terminal-flicker {
+  0%, 96%, 100% { opacity: .8; }
+  97% { opacity: .45; }
+  98% { opacity: .9; }
+}
+/* Свет от лампы и холодное отражение на стекле. */
+#menu .art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(118deg, transparent 8%, #d7a3640b 18%, transparent 30%),
+    radial-gradient(ellipse at 50% 40%, #82c9690d, transparent 47%);
+  animation: terminal-light 12s ease-in-out infinite alternate;
+}
+@keyframes terminal-light {
+  from { opacity: .45; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #menu .art::before, #menu .menuBox::after { animation: none !important; }
+}

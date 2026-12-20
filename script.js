@@ -55,7 +55,7 @@ function loop(slot, key, name, file, vol) {
   a.play().catch(() => {});
   audio[slot] = a; fade(a, Math.min(1, vol));
 }
-const music = n => loop('music', 'name', n, `assets/music/${n}.mp3`, musicLevel());
+const music = n => loop('music', 'name', n, n === 'terminal' ? 'terminal-ambience.wav' : `assets/music/${n}.mp3`, musicLevel());
 const ambLevel = n => settings.sfx * (AMB[n] ?? .4) * (speaking ? duckTo : 1);   // фон тоже уступает голосу
 const ambient = n => loop('amb', 'ambName', n, `assets/sounds/${n}.mp3`, ambLevel(n));
 function sfx(n, vol = 1) {
@@ -792,8 +792,7 @@ function toMenu() {
   scheduleAnomaly();
 }
 function menuSound() {           // пока Артемий не диктатор, в меню тепло и поют птицы
-  const dark = store.get('dictator');
-  music(dark ? 'calm' : 'warm'); ambient(dark ? null : 'birds');
+  music('terminal'); ambient(null);
 }
 function ending() {
   playing = false; stopAuto(); hush(); stopTimers(); silence(); ambient(null); music('dark'); sfx('impact');

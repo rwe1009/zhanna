@@ -1,0 +1,145 @@
+/* Сцена терминала рассчитана на логические координаты 1920 × 1080. */
+#menu {
+  background: #10150e !important;
+  overflow: hidden;
+  color: #b6d59c;
+}
+#menu .art {
+  position: absolute !important;
+  inset: auto !important;
+  left: 50% !important;
+  top: 50% !important;
+  width: 1920px !important;
+  height: 1080px !important;
+  transform: translate(-50%, -50%) !important;
+  background: url('./terminal-scene.svg') center / 100% 100% no-repeat !important;
+  opacity: 1 !important;
+  filter: none !important;
+  pointer-events: none;
+}
+#menu .art::after {
+  content: '';
+  position: absolute;
+  left: 490px;
+  top: 130px;
+  width: 940px;
+  height: 510px;
+  border-radius: 25px;
+  background: repeating-linear-gradient(0deg, #0003 0px, #0003 1px, transparent 2px, transparent 5px);
+  pointer-events: none;
+}
+#menu .terminal-status {
+  position: absolute;
+  left: calc(50% - 415px);
+  top: 145px;
+  width: 830px;
+  font: 16px/1.3 monospace;
+  letter-spacing: 2px;
+  color: #87a777;
+  border-bottom: 1px solid #67845b;
+  padding-bottom: 8px;
+  pointer-events: none;
+}
+#menu .terminal-status span { float: right; color: #a4ca87; }
+#menu .menuBox {
+  position: absolute !important;
+  left: calc(50% - 415px) !important;
+  top: 185px !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: 830px !important;
+  height: 440px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  transform: none !important;
+  background: none !important;
+  text-align: left !important;
+  display: flex !important;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  color: #c1e0a9;
+  font-family: monospace;
+  text-shadow: 0 0 9px #8acb6470;
+}
+#menu .menuBox .kicker {
+  margin: 0 !important;
+  padding: 0 !important;
+  font: 16px/1.3 monospace !important;
+  letter-spacing: 2px;
+  color: #8fab7c;
+}
+#menu .menuBox h1 {
+  margin: 0 0 9px !important;
+  padding: 0 !important;
+  font: bold 42px/1.05 monospace !important;
+  text-transform: uppercase;
+  color: #c1e0a9;
+}
+#menu .menuBox h1 em {
+  display: inline !important;
+  font: inherit !important;
+  font-size: 23px !important;
+  margin-left: 18px;
+  color: #9db98a;
+}
+#menu .menuBox button {
+  position: relative;
+  box-sizing: border-box;
+  width: 440px !important;
+  min-height: 43px !important;
+  padding: 7px 16px 7px 35px !important;
+  margin: 0 !important;
+  border: 1px solid transparent !important;
+  border-radius: 2px !important;
+  background: transparent !important;
+  color: #b5d39e !important;
+  font: 25px/1.15 monospace !important;
+  text-align: left !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+#menu .menuBox button::before {
+  content: '›';
+  position: absolute;
+  left: 10px;
+  opacity: 0;
+}
+#menu .menuBox button:hover, #menu .menuBox button:focus-visible {
+  outline: none;
+  border-color: #83aa70 !important;
+  background: #678a4850 !important;
+  color: #e0f5cb !important;
+}
+#menu .menuBox button:hover::before, #menu .menuBox button:focus-visible::before { opacity: 1; }
+#menu .menuBox button:disabled { opacity: .38; cursor: default; }
+#menu .terminal-detail {
+  position: absolute;
+  left: 490px;
+  top: 118px;
+  width: 315px;
+  border-left: 1px solid #66815a;
+  padding-left: 22px;
+  box-sizing: border-box;
+  color: #9eb98a;
+  font: 19px/1.45 monospace;
+}
+#menu .terminal-detail b { display: block; color: #c4dfa9; font-size: 21px; margin-bottom: 10px; }
+#menu .terminal-detail .terminal-meter {
+  height: 38px;
+  margin: 16px 0;
+  background: repeating-linear-gradient(90deg, #89a875 0 5px, transparent 5px 10px);
+  opacity: .55;
+  clip-path: polygon(0 60%, 10% 40%, 20% 65%, 32% 10%, 45% 45%, 60% 30%, 72% 60%, 86% 15%, 100% 40%, 100% 85%, 0 85%);
+}
+#menu #verButton {
+  position: absolute !important;
+  bottom: 20px !important;
+  right: 24px !important;
+  color: #b1b9a2 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #menu *, #menu *::before, #menu *::after { animation: none !important; transition: none !important; }
+}

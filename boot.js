@@ -15,13 +15,15 @@ const Early = (() => {
     const base = await crypto.subtle.importKey('raw', enc.encode(norm(code)), 'PBKDF2', false, ['deriveKey']);
     const kek = await crypto.subtle.deriveKey({ name:'PBKDF2', salt:bytes(d.salt), iterations:d.iter, hash:'SHA-256' },
       base, { name:'AES-GCM', length:256 }, false, ['decrypt']);
-    for (const k of d.keys) {
-      try {
-        const raw = await crypto.subtle.decrypt({ name:'AES-GCM', iv:bytes(k.iv) }, kek, bytes(k.wk));
-        const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
-        const text = await crypto.subtle.decrypt({ name:'AES-GCM', iv:bytes(d.data.iv) }, key, bytes(d.data.ct));
-        return JSON.parse(dec.decode(text));
-      } catch { /* не наш код — пробуем следующий */ }
+    for (const p of d.payloads) {
+      for (const k of p.keys) {
+        try {
+          const raw = await crypto.subtle.decrypt({ name:'AES-GCM', iv:bytes(k.iv) }, kek, bytes(k.wk));
+          const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+          const text = await crypto.subtle.decrypt({ name:'AES-GCM', iv:bytes(p.data.iv) }, key, bytes(p.data.ct));
+          return JSON.parse(dec.decode(text));
+        } catch { /* не наш код — пробуем следующий */ }
+      }
     }
     return null;
   }
@@ -39,7 +41,7 @@ const Early = (() => {
   const add = (src, text) => new Promise(done => {
     const s = document.createElement('script');
     if (text != null) { s.textContent = text; document.body.append(s); return done(); }
-    s.src = src + '?v=16'; s.onload = s.onerror = () => done(); document.body.append(s);
+    s.src = src + '?v=17'; s.onload = s.onerror = () => done(); document.body.append(s);
   });
   await add('story.js', story);
   for (const f of ['voice.js', 'script.js', 'dev.js', 'changelog.js', 'access.js']) await add(f);

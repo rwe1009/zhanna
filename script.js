@@ -25,7 +25,7 @@ const test1 = c => {
   return c[0] === '!' ? !flags[c.slice(1)] : !!flags[c];
 };
 const test = c => c.split('||').some(p => p.split('&&').every(test1));
-const interactive = n => !!(n.choice || n.spot || n.pick || n.beam || n.keypad);
+const interactive = n => !!(n.choice || n.spot || n.pick || n.beam || n.keypad || n.c4);
 const modalOpen = () => !$('#modal').classList.contains('hidden');
 const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -55,7 +55,7 @@ function loop(slot, key, name, file, vol) {
   a.play().catch(() => {});
   audio[slot] = a; fade(a, Math.min(1, vol));
 }
-const music = n => loop('music', 'name', n, n === 'terminal' ? 'terminal-ambience.wav' : `assets/music/${n}.mp3`, musicLevel());
+const music = n => loop('music', 'name', n, `assets/music/${n}.mp3`, musicLevel());
 const ambLevel = n => settings.sfx * (AMB[n] ?? .4) * (speaking ? duckTo : 1);   // фон тоже уступает голосу
 const ambient = n => loop('amb', 'ambName', n, `assets/sounds/${n}.mp3`, ambLevel(n));
 function sfx(n, vol = 1) {
@@ -118,7 +118,7 @@ function say(n) {
 function speakLine(n) {
   if (!Voice.supported) return voiceDone();
   if (!warned && !Voice.list().length) { warned = true; toast('Русский голос не найден — см. «Настройки»'); }
-  const role = n.w === 'think' ? 'alexey' : n.w || 'narrator';
+  const role = n.w === 'think' ? 'alexey' : n.w === 'stranger' ? 'artem' : n.w || 'narrator';
   Voice.speak(n.say || n.t, role, n.tone || (n.w === 'think' ? 'think' : null),
     { volume:settings.voiceVol, rate:settings.voiceRate, chosen:settings.voices[role] }, voiceDone);
 }
@@ -168,8 +168,21 @@ function setFill(name) {
   const u = bgUrl(name);
   $('#fill').style.backgroundImage = u ? `url(${u})` : 'none';
 }
+let bgBase = '', bgCount = 0, bgShown = '';
+function pickBg(restore) {                       // глава 2: другие ракурсы того же места
+  if (cur.bg !== bgBase) { bgBase = cur.bg; bgCount = 0; } else bgCount++;
+  const list = window.CH2 && !restore && typeof BGVAR !== 'undefined' && BGVAR[bgBase];
+  bgShown = list ? [bgBase, ...list][Math.floor(bgCount / 4) % (list.length + 1)] : bgBase;
+}
+function showItem(n) {
+  let el = $('#itemPop');
+  if (!el) { el = document.createElement('img'); el.id = 'itemPop'; el.alt = ''; $('#stage').append(el); }
+  const u = window.CH2 && n.item && bgUrl(n.item);
+  if (u) { el.src = u; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); }
+  else el.classList.remove('on');
+}
 function setBackground(n, fresh) {
-  const box = $('#bgs'), name = cur.bg;
+  const box = $('#bgs'), name = bgShown || cur.bg;
   let el = box.lastElementChild;
   const isNew = !el || el.dataset.name !== name;
   if (isNew) {
@@ -493,6 +506,7 @@ function render(i, { silent = false, restore = null } = {}) {
   const game = $('#game');
   game.dataset.mood = cur.mood;
   game.classList.toggle('box', !!(cur.box || n.choice));
+  pickBg(!!restore); showItem(n);
   setBackground(restore ? { ...n, cam:cur.cam, at:cur.at } : n, !!restore);
   setSprites(cur.desk || n.intro ? [] : cur.show, n.w);
   music(cur.music); ambient(cur.amb);
@@ -623,8 +637,92 @@ function showKeypad(n) {
   window.kpPress = press; window.kpBack = back;
   draw();
 }
+function showC4(n) {
+  const k = n.c4, box = $('#choices'), W = 7, H = 6;
+  box.className = 'on free c4';
+  heading(k.title || '«4 в ряд»');
+  const g = Array.from({ length:H }, () => Array(W).fill(0));
+  let turn = 1, busy = false, over = false;
+  const info = document.createElement('div'); info.className = 'c4Info';
+  const board = document.createElement('div'); board.className = 'c4Board';
+  const cells = [];
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+    const d = document.createElement('div'); d.className = 'c4Cell'; cells.push(d); board.append(d);
+  }
+  const heads = document.createElement('div'); heads.className = 'c4Heads';
+  const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+  const win4 = (b, p) => {
+    for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) for (const [dr, dc] of dirs) {
+      let ok = true;
+      for (let i = 0; i < 4 && ok; i++) { const rr = r + dr * i, cc = c + dc * i; ok = rr >= 0 && rr < H && cc >= 0 && cc < W && b[rr][cc] === p; }
+      if (ok) return true;
+    }
+    return false;
+  };
+  const rowOf = (b, c) => { for (let r = H - 1; r >= 0; r--) if (!b[r][c]) return r; return -1; };
+  const full = b => b[0].every(x => x);
+  const paint = () => {
+    g.forEach((row, r) => row.forEach((v, c) => { cells[r * W + c].className = 'c4Cell' + (v === 1 ? ' p1' : v === 2 ? ' p2' : ''); }));
+    info.textContent = over ? '' : (turn === 1 ? 'Твой ход, Лёша' : 'Думает Фуст…');
+  };
+  const score = (b, p) => {
+    let s = 0; const q = p === 1 ? 2 : 1;
+    for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) for (const [dr, dc] of dirs) {
+      let a = 0, o = 0, ok = true;
+      for (let i = 0; i < 4; i++) { const rr = r + dr * i, cc = c + dc * i; if (rr < 0 || rr >= H || cc < 0 || cc >= W) { ok = false; break; } if (b[rr][cc] === p) a++; else if (b[rr][cc] === q) o++; }
+      if (ok && !o) s += a === 3 ? 6 : a === 2 ? 2 : a === 1 ? .2 : 0;
+      if (ok && !a) s -= o === 3 ? 7 : o === 2 ? 1.5 : 0;
+    }
+    return s;
+  };
+  const aiMove = () => {
+    const cols = [...Array(W).keys()].filter(c => rowOf(g, c) >= 0);
+    for (const c of cols) { const r = rowOf(g, c); g[r][c] = 2; const w = win4(g, 2); g[r][c] = 0; if (w) return c; }
+    for (const c of cols) { const r = rowOf(g, c); g[r][c] = 1; const w = win4(g, 1); g[r][c] = 0; if (w) return c; }
+    let best = [], bs = -1e9;
+    for (const c of cols) {
+      const r = rowOf(g, c); g[r][c] = 2; let v = score(g, 2) - Math.abs(c - 3) * .15;
+      if (r > 0) { g[r - 1][c] = 1; if (win4(g, 1)) v -= 50; g[r - 1][c] = 0; }
+      g[r][c] = 0; v += Math.random() * 2.2;
+      if (v > bs) { bs = v; best = [c]; }
+    }
+    return best[0];
+  };
+  const finish = res => {
+    over = true; busy = true; paint();
+    const target = res === 'win' ? k.ok : res === 'lose' ? k.fail : (k.draw || k.fail);
+    if (res === 'win' && k.flag) flags[k.flag] = true;
+    sfx(res === 'win' ? 'success' : 'fail');
+    info.textContent = res === 'win' ? 'Четыре в ряд! Победа' : res === 'lose' ? 'Фуст собрал четыре' : 'Ничья';
+    setTimeout(() => render(indexOf(target)), 1100);
+  };
+  const drop = (c, p) => {
+    const r = rowOf(g, c); if (r < 0) return false;
+    g[r][c] = p; sfx('click'); paint();
+    if (win4(g, p)) { finish(p === 1 ? 'win' : 'lose'); return true; }
+    if (full(g)) { finish('draw'); return true; }
+    return true;
+  };
+  const play = c => {
+    if (busy || over || turn !== 1) return;
+    if (!drop(c, 1) || over) return;
+    turn = 2; busy = true; paint();
+    setTimeout(() => { busy = false; if (over) return; drop(aiMove(), 2); if (!over) { turn = 1; paint(); } }, 650);
+  };
+  for (let c = 0; c < W; c++) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = '▼'; b.setAttribute('aria-label', 'Колонка ' + (c + 1));
+    b.onclick = e => { e.stopPropagation(); play(c); }; heads.append(b);
+  }
+  box.append(info, heads, board);
+  const skip = button(box, 'Пропустить партию (для тестеров)', () => { if (!over) finish('win'); }, 'leave');
+  skip.id = 'c4skip';
+  window.c4Key = c => play(c);
+  window.c4Auto = res => { if (!over) finish(res); };
+  paint();
+}
 function showActions(n) {
   if (n.keypad) return showKeypad(n);
+  if (n.c4) return showC4(n);
   const box = $('#choices');
   if (n.choice) {
     box.className = 'on';
@@ -792,7 +890,8 @@ function toMenu() {
   scheduleAnomaly();
 }
 function menuSound() {           // пока Артемий не диктатор, в меню тепло и поют птицы
-  music('terminal'); ambient(null);
+  const dark = store.get('dictator');
+  music(dark ? 'calm' : 'warm'); ambient(dark ? null : 'birds');
 }
 function ending() {
   playing = false; stopAuto(); hush(); stopTimers(); silence(); ambient(null); music('dark'); sfx('impact');
